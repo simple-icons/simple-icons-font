@@ -2,6 +2,7 @@ doctype html
 html
   head
     meta(charset='utf-8')
+    meta(name='viewport', content='width=device-width, initial-scale=1')
 
     link(href='/font/simple-icons.css', rel='stylesheet', type='text/css')
     link(href='/preview/assets/style.css', rel='stylesheet', type='text/css')
@@ -33,7 +34,11 @@ body
         input(type='radio', name='icons-style', value='si-code')
         | Code
 
-  p.grid
+    label.code-grid-toggle(hidden)
+      input(type='checkbox')
+      | Show half-em grid
+
+  p.grid(data-units-per-em=unitsPerEm)
     each icon in icons
       i.si.si--color(
         class='si-' + icon.slug,

@@ -13,14 +13,13 @@ import punycode from 'punycode/punycode.js';
 import * as simpleIcons from 'simple-icons';
 import { type SimpleIcon } from 'simple-icons';
 import iconsData from 'simple-icons/icons.json' with { type: 'json' };
-import { svgPathBbox } from 'svg-path-bbox';
 import svg2ttf from 'svg2ttf';
-import SVGPath from 'svgpath';
 import ttf2eot from 'ttf2eot';
 import ttf2woff from 'ttf2woff';
 import ttf2woff2 from 'ttf2woff2';
 import woff2otf from 'woff2otf';
 import util from 'util';
+import { buildGlyph, parseCodeMaxCells, UNITS_PER_EM } from './glyph.ts';
 import { type FontStyle, type UnicodeHexBySlug } from './types.ts';
 
 const UTF8 = 'utf8';
@@ -71,83 +70,15 @@ const cssDecodeUnicode = (value: string) => {
   return value.replace('&#x', '\\').replace(';', '').toLowerCase();
 };
 
-const roundToDecimals = (value: number, decimals = 4) => {
-  const factor = 10 ** decimals;
-  return Math.round(value * factor) / factor;
-};
-
-const { SI_FONT_SLUGS_FILTER = '', SI_FONT_PRESERVE_UNICODES } = process.env;
+const {
+  SI_FONT_SLUGS_FILTER = '',
+  SI_FONT_PRESERVE_UNICODES,
+  SI_FONT_CODE_MAX_CELLS,
+} = process.env;
 const siFontSlugs = new Set(SI_FONT_SLUGS_FILTER.split(',').filter(Boolean));
 const siFontPreseveUnicodes = SI_FONT_PRESERVE_UNICODES !== 'false';
 
-const verticalTransform = (pathInstance: typeof SVGPath) =>
-  pathInstance.translate(0, -24).scale(50, -50).round(6).toString();
-
-const convertToAspectRatioViewbox = (pathInstance: typeof SVGPath) => {
-  const [x0, y0, x1, y1] = svgPathBbox(pathInstance);
-  const width = roundToDecimals(x1 - x0);
-  const height = roundToDecimals(y1 - y0);
-  const scale = 24 / height;
-  const pathRescale = width > height ? pathInstance.scale(scale) : pathInstance;
-  const [offsetX, offsetY, rescaledX1, rescaledY1] = svgPathBbox(pathRescale);
-  const rescaledPath = pathRescale.toString();
-  const rescaledHeight = rescaledY1 - offsetY;
-  const actualWidth = roundToDecimals((rescaledX1 - offsetX) * 50);
-  const fitHorizAdvX = actualWidth;
-  const fitHorizontalPadding = 0;
-  const codeHorizAdvX = Math.max(Math.round(actualWidth / 600) * 600, 600);
-  const codeScale = Math.min(codeHorizAdvX / actualWidth, 1);
-  const codeHorizontalPadding =
-    (codeHorizAdvX - actualWidth * codeScale) / 2 / 50;
-  const codeVerticalPadding =
-    codeScale < 1 ? (24 - rescaledHeight * codeScale) / 2 : 0;
-
-  console.log({
-    width,
-    height,
-    scale,
-    offsetX,
-    offsetY,
-    actualWidth,
-    fitHorizAdvX,
-    codeHorizAdvX,
-  });
-
-  return {
-    Fit: {
-      path: verticalTransform(
-        SVGPath(rescaledPath).translate(
-          -offsetX + fitHorizontalPadding,
-          -offsetY,
-        ),
-      ),
-      horizAdvX: fitHorizAdvX,
-    },
-    Code: {
-      path: verticalTransform(
-        SVGPath(rescaledPath)
-          .translate(-offsetX, -offsetY)
-          .scale(codeScale)
-          .translate(codeHorizontalPadding, codeVerticalPadding),
-      ),
-      horizAdvX: codeHorizAdvX,
-    },
-  };
-};
-
-const transform = (pathInstance: typeof SVGPath, style: FontStyle) => {
-  switch (style) {
-    case REGULAR_STYLE_NAME: {
-      return { path: verticalTransform(pathInstance), horizAdvX: 1200 };
-    }
-    case FIT_STYLE_NAME:
-    case CODE_STYLE_NAME: {
-      return convertToAspectRatioViewbox(pathInstance)[style];
-    }
-    default:
-      throw new Error(`Invalid style: ${style}`);
-  }
-};
+const codeMaxCells = parseCodeMaxCells(SI_FONT_CODE_MAX_CELLS);
 
 const getStyleSuffix = (style: FontStyle) =>
   `${style === REGULAR_STYLE_NAME ? '' : `-${style}`}`;
@@ -179,7 +110,7 @@ const buildSimpleIconsSvgFontFile = async (style: FontStyle) => {
     }
 
     const icon = simpleIcons[key] as SimpleIcon;
-    const { path, horizAdvX } = transform(SVGPath(icon.path), style);
+    const { path, horizAdvX } = buildGlyph(icon.path, style, codeMaxCells);
 
     glyphsContent += `<glyph glyph-name="${icon.slug}" unicode="${unicodeString}" d="${path}" horiz-adv-x="${horizAdvX}"/>`;
     usedUnicodes.push(unicodeString);
@@ -189,7 +120,7 @@ const buildSimpleIconsSvgFontFile = async (style: FontStyle) => {
 
   const svgFontTemplate = await fs.readFile(SVG_TEMPLATE_FILE, UTF8);
   const svgFileContent = util.format(
-    svgFontTemplate,
+    svgFontTemplate.replaceAll('{unitsPerEm}', String(UNITS_PER_EM)),
     style === REGULAR_STYLE_NAME ? '' : ` ${style}`, // font id
     style, // font style
     glyphsContent,

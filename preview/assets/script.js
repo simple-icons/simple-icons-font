@@ -4,7 +4,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const $backgroundModeButton = document.querySelector('.background-mode');
   const $iconsColorButton = document.querySelector('.icons-color');
   const $iconSearchInput = document.querySelector('.icon-search');
-  const $gridIcons = Array.from(document.querySelectorAll('.grid i'));
+  const $grid = document.querySelector('.grid');
+  const $gridIcons = Array.from($grid.querySelectorAll('i'));
+  const $gridToggle = document.querySelector('.code-grid-toggle');
+  const $showGrid = $gridToggle.querySelector('input');
   const $iconsCount = document.querySelector('.icons-count');
   const $emptySearch = document.querySelector('.empty-search');
   const $iconsStyleInputs = document.querySelectorAll(
@@ -39,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Icons style switcher
   const setIconsStyle = (style) => {
+    $gridToggle.hidden = style !== 'si-code';
     for (let i = 0; i < $icons.length; i++) {
       if ($icons[i].classList.contains('style-immutable')) {
         continue;
@@ -55,6 +59,26 @@ document.addEventListener('DOMContentLoaded', () => {
         setIconsStyle(event.target.value);
       }
     });
+  });
+
+  $showGrid.addEventListener('change', () => {
+    $grid.classList.toggle('show-grid', $showGrid.checked);
+  });
+
+  // Read the rendered advance so the preview also reflects custom Code builds.
+  $grid.addEventListener('mouseover', ({ target }) => {
+    if (!target.matches('i')) return;
+    const title = target.dataset.title;
+    if (!target.classList.contains('si-code')) {
+      target.title = title;
+      return;
+    }
+
+    const em = parseFloat(getComputedStyle(target).fontSize);
+    const cells = Math.round((2 * target.getBoundingClientRect().width) / em);
+    const advance = (cells * Number($grid.dataset.unitsPerEm)) / 2;
+    const steps = cells === 1 ? '1 half-em step' : `${cells} half-em steps`;
+    target.title = `${title} · ${advance} units · ${cells / 2} em · ${steps}`;
   });
 
   // Icons search

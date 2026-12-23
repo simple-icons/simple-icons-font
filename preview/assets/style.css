@@ -44,7 +44,8 @@ body.dark {
   border: 0;
 }
 
-.icons-style label {
+.icons-style label,
+.code-grid-toggle {
   display: flex;
   gap: 4px;
   align-items: center;
@@ -59,7 +60,17 @@ i.si-code {
 }
 
 p.grid {
-  font-size: 32px;
+  font-size: min(32px, 6vw);
+}
+
+.grid.show-grid .si-code {
+  background-image: linear-gradient(to right, #80808066 1px, transparent 1px);
+  background-size: 0.5em 100%;
+  box-shadow: inset -1px 0 #80808066;
+}
+
+.grid .si-code:hover {
+  background-color: #80808026;
 }
 
 .empty-search {

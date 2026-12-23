@@ -94,7 +94,7 @@ Or use the fit style font. It keeps all icons at the same height while allowing 
 <i class="si-fit si-simpleicons si--color"></i>
 ```
 
-Or use the code style font for code or monospace layouts. It uses the same height-based scaling as the fit style and rounds icon widths to fixed-width steps so icons align more predictably with text columns:
+Use the Code style for layouts based on a half-em grid. Each icon takes a whole number of half-em steps. For example, GitHub takes two steps (1 em) and Go takes five (2.5 em).
 
 ```html
 <i class="si-code si-simpleicons"></i>
@@ -103,9 +103,15 @@ Or use the code style font for code or monospace layouts. It uses the same heigh
 
 In this example we use the `<i>` tag, but any inline HTML tag should work as you expect.
 
+### How Code widths work
+
+Code starts with the Fit outline and rounds its advance width to the nearest half em, with a minimum of one step. If the outline is wider than the resulting space, Code scales it down proportionally. It centers the icon within that space.
+
+Applications can read the suggested step count from the font by dividing the glyph’s advance width by half the units per em. For example, Go has an advance of 3,000 units in a 1,200-unit em, so it takes five steps. A terminal application can use this number for layout and request the same width with OSC 66. Installing the font alone does not change how a terminal counts columns.
+
 ## Custom Builds
 
-You can specify which icons need to be build for a smaller file size.
+To reduce the font size, choose which icons to include in a custom build.
 
 1. Clone and install dependencies:
 
@@ -121,8 +127,17 @@ npm install
 SI_FONT_SLUGS_FILTER=github,simpleicons npm run build
 ```
 
-Next environment variables are available to customize the build:
+For a single row in a terminal that supports [OSC 66](https://sw.kovidgoyal.net/kitty/text-sizing-protocol/), you can limit Code icons to seven half-em steps.
 
+```shell
+SI_FONT_CODE_MAX_CELLS=7 npm run build
+```
+
+The limit applies only to Code. Wider icons shrink proportionally to fit. Regular and Fit keep their original sizes.
+
+The following environment variables customize the build:
+
+- `SI_FONT_CODE_MAX_CELLS` sets a positive integer limit on the number of half-em steps. By default there is no limit.
 - `SI_FONT_SLUGS_FILTER`: Comma separated string of slugs to include in the build. See [all slugs].
 - `SI_FONT_PRESERVE_UNICODES`: By default, the build will retain the same unicode of an icon as the full build. You can set it to `false` to disable this.
 
