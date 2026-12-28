@@ -14,17 +14,18 @@ If you want to request an icon, please [open an issue here][new icon request].
 
 ### Building Font Locally
 
-* Make sure you have [NodeJS] installed. At least version 12.0.0 is required.
+* Make sure you have [NodeJS] installed. Use the version in [`.node-version`](.node-version).
 * Install the dependencies using `$ npm install`.
 * Build the font using `$ npm run build`.
 * The font files can be found in the `font/` directory.
 
 ### Testing Font Locally
 
-* Make sure you have [NodeJS] installed. At least version 12.0.0 is required.
+* Make sure you have [NodeJS] installed. Use the version in [`.node-version`](.node-version).
 * Install the dependencies using `$ npm install`.
-* Build the font and the test page using `$ npm test`.
-* Your browser will be opened at `http://localhost:8000/` where all icons should be displayed.
+* Run `npm run test:font` to check glyph sizing and alignment.
+* Run `npm test` to build the fonts and serve the test page at `http://localhost:3000/`.
+* Select **Code** and enable **Show half-em grid**. Hover over an icon to see its advance width. To preview a custom limit, run `SI_FONT_CODE_MAX_CELLS=7 npm test` and search for AMG.
 
 ---
 

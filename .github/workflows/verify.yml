@@ -23,6 +23,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Check glyph layout
+        run: npm run test:font
       - name: Build font
         run: npm run build
       - name: Upload font files

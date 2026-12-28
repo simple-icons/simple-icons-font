@@ -13,14 +13,13 @@ import punycode from 'punycode/punycode.js';
 import * as simpleIcons from 'simple-icons';
 import { type SimpleIcon } from 'simple-icons';
 import iconsData from 'simple-icons/icons.json' with { type: 'json' };
-import { svgPathBbox } from 'svg-path-bbox';
 import svg2ttf from 'svg2ttf';
-import SVGPath from 'svgpath';
 import ttf2eot from 'ttf2eot';
 import ttf2woff from 'ttf2woff';
 import ttf2woff2 from 'ttf2woff2';
 import woff2otf from 'woff2otf';
 import util from 'util';
+import { buildGlyph, parseCodeMaxCells, UNITS_PER_EM } from './glyph.ts';
 import { type FontStyle, type UnicodeHexBySlug } from './types.ts';
 
 const UTF8 = 'utf8';
@@ -47,8 +46,13 @@ const WOFF2_EXTENSION_NAME = '.woff2';
 
 const REGULAR_STYLE_NAME = 'Regular';
 const FIT_STYLE_NAME = 'Fit';
+const CODE_STYLE_NAME = 'Code';
 
-const TARGET_STYLES: FontStyle[] = [REGULAR_STYLE_NAME, FIT_STYLE_NAME];
+const TARGET_STYLES: FontStyle[] = [
+  REGULAR_STYLE_NAME,
+  FIT_STYLE_NAME,
+  CODE_STYLE_NAME,
+];
 
 const CSS_BASE_FILE = path.resolve(
   import.meta.dirname,
@@ -66,40 +70,15 @@ const cssDecodeUnicode = (value: string) => {
   return value.replace('&#x', '\\').replace(';', '').toLowerCase();
 };
 
-const { SI_FONT_SLUGS_FILTER = '', SI_FONT_PRESERVE_UNICODES } = process.env;
+const {
+  SI_FONT_SLUGS_FILTER = '',
+  SI_FONT_PRESERVE_UNICODES,
+  SI_FONT_CODE_MAX_CELLS,
+} = process.env;
 const siFontSlugs = new Set(SI_FONT_SLUGS_FILTER.split(',').filter(Boolean));
 const siFontPreseveUnicodes = SI_FONT_PRESERVE_UNICODES !== 'false';
 
-const verticalTransform = (pathInstance: typeof SVGPath) =>
-  pathInstance.translate(0, -24).scale(50, -50).round(6).toString();
-
-const convertToAspectRatioViewbox = (pathInstance: typeof SVGPath) => {
-  const [x0, y0, x1, y1] = svgPathBbox(pathInstance);
-  const width = x1 - x0;
-  const height = y1 - y0;
-  const scale = 24 / height;
-  const pathRescale = width > height ? pathInstance.scale(scale) : pathInstance;
-  const [offsetX, offsetY] = svgPathBbox(pathRescale);
-  const pathReset = pathRescale.translate(-offsetX, -offsetY);
-  const [x0Reset, , x1Reset] = svgPathBbox(pathReset);
-  return {
-    path: verticalTransform(pathReset),
-    horizAdvX: ((x1Reset - x0Reset) / 24) * 1200,
-  };
-};
-
-const transform = (pathInstance: typeof SVGPath, style: FontStyle) => {
-  switch (style) {
-    case REGULAR_STYLE_NAME: {
-      return { path: verticalTransform(pathInstance), horizAdvX: 1200 };
-    }
-    case FIT_STYLE_NAME: {
-      return convertToAspectRatioViewbox(pathInstance);
-    }
-    default:
-      throw new Error(`Invalid style: ${style}`);
-  }
-};
+const codeMaxCells = parseCodeMaxCells(SI_FONT_CODE_MAX_CELLS);
 
 const getStyleSuffix = (style: FontStyle) =>
   `${style === REGULAR_STYLE_NAME ? '' : `-${style}`}`;
@@ -131,20 +110,17 @@ const buildSimpleIconsSvgFontFile = async (style: FontStyle) => {
     }
 
     const icon = simpleIcons[key] as SimpleIcon;
-    const { path, horizAdvX } = transform(SVGPath(icon.path), style);
+    const { path, horizAdvX } = buildGlyph(icon.path, style, codeMaxCells);
 
     glyphsContent += `<glyph glyph-name="${icon.slug}" unicode="${unicodeString}" d="${path}" horiz-adv-x="${horizAdvX}"/>`;
     usedUnicodes.push(unicodeString);
 
-    unicodeHexBySlug[icon.slug] = {
-      unicode: unicodeString,
-      hex: icon.hex,
-    };
+    unicodeHexBySlug[icon.slug] = { unicode: unicodeString, hex: icon.hex };
   }
 
   const svgFontTemplate = await fs.readFile(SVG_TEMPLATE_FILE, UTF8);
   const svgFileContent = util.format(
-    svgFontTemplate,
+    svgFontTemplate.replaceAll('{unitsPerEm}', String(UNITS_PER_EM)),
     style === REGULAR_STYLE_NAME ? '' : ` ${style}`, // font id
     style, // font style
     glyphsContent,
@@ -183,9 +159,9 @@ const buildSimpleIconsCssFile = (
 const buildSimpleIconsMinCssFile = (cssFileContent: string) =>
   new Promise<void>(async (resolve, reject) => {
     try {
-      const cssMinifiedFile = new CleanCSS({
-        compatibility: 'ie7',
-      }).minify(cssFileContent);
+      const cssMinifiedFile = new CleanCSS({ compatibility: 'ie7' }).minify(
+        cssFileContent,
+      );
 
       await fs.writeFile(
         path.join(DIST_DIR, OUTPUT_CSS_MIN_NAME),

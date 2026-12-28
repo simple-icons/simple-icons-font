@@ -9,6 +9,7 @@ import path from 'node:path';
 import process from 'node:process';
 import pug from 'pug';
 import iconsData from 'simple-icons/icons.json' with { type: 'json' };
+import { UNITS_PER_EM } from './glyph.ts';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const INPUT_FILE = path.join(ROOT_DIR, 'preview', 'html', 'testpage.pug');
@@ -24,11 +25,15 @@ const icons = iconsData
   }))
   .filter((icon) => siFontSlugs.size === 0 || siFontSlugs.has(icon.slug));
 
-pug.renderFile(INPUT_FILE, { icons }, (renderError, html) => {
-  if (renderError) {
-    throw renderError;
-  }
+pug.renderFile(
+  INPUT_FILE,
+  { icons, unitsPerEm: UNITS_PER_EM },
+  (renderError, html) => {
+    if (renderError) {
+      throw renderError;
+    }
 
-  fs.writeFileSync(OUTPUT_FILE, html);
-  console.info('Test page built.');
-});
+    fs.writeFileSync(OUTPUT_FILE, html);
+    console.info('Test page built.');
+  },
+);

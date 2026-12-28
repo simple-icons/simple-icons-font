@@ -7,10 +7,15 @@ body.dark {
   color: #fff;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .buttons-list {
   display: flex;
-  justify-content: space-around;
-  width: 250px;
+  flex-wrap: wrap;
+  gap: 15px;
+  align-items: center;
   margin-bottom: 25px;
 }
 
@@ -19,21 +24,57 @@ body.dark {
   cursor: pointer;
 }
 
+.icon-search {
+  box-sizing: border-box;
+  width: min(280px, 100%);
+  padding: 5px 8px;
+}
+
+.icons-count {
+  min-width: 70px;
+  white-space: nowrap;
+}
+
+.icons-style {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.icons-style label,
+.code-grid-toggle {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  cursor: pointer;
+}
+
 i.si,
-i.si-fit {
+i.si-fit,
+i.si-code {
   display: inline-block;
   cursor: help;
 }
 
 p.grid {
-  font-size: 32px;
+  font-size: min(32px, 6vw);
 }
 
-p.grid i.si,
-p.grid i.si-fit {
-  margin: 0 4px;
-  padding: 4px;
-  border: 1px dashed gray;
+.grid.show-grid .si-code {
+  background-image: linear-gradient(to right, #80808066 1px, transparent 1px);
+  background-size: 0.5em 100%;
+  box-shadow: inset -1px 0 #80808066;
+}
+
+.grid .si-code:hover {
+  background-color: #80808026;
+}
+
+.empty-search {
+  font-size: 18px;
 }
 
 p.paragraph {
